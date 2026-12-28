@@ -1,0 +1,15 @@
+output "website_url" { value = local.app_origin }
+output "aws_region" { value = var.aws_region }
+output "vpc_id" { value = aws_vpc.main.id }
+output "public_subnets" { value = aws_subnet.public[*].id }
+output "app_subnets" { value = aws_subnet.app[*].id }
+output "database_subnets" { value = aws_subnet.db[*].id }
+output "release_bucket" { value = aws_s3_bucket.releases.bucket }
+output "app_secret_arn" { value = aws_secretsmanager_secret.app.arn }
+output "asg_name" { value = aws_autoscaling_group.app.name }
+output "target_group_arn" { value = aws_lb_target_group.app.arn }
+output "github_deploy_role_arn" { value = aws_iam_role.github.arn }
+output "alb_dns" { value = aws_lb.main.dns_name }
+output "database_endpoint" { value = aws_db_instance.main.address }
+output "log_group" { value = aws_cloudwatch_log_group.app.name }
+output "dashboard_name" { value = aws_cloudwatch_dashboard.main.dashboard_name }

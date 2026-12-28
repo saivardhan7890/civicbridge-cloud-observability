@@ -1,0 +1,21 @@
+digraph WORKFLOW {
+  graph [rankdir=LR, fontname="Helvetica", bgcolor="#f4f7f4", label="CIVICBRIDGE 2.0 | Infrastructure and application paths", labelloc=t];
+  node [shape=box, style="rounded,filled", fontname="Helvetica", color="#6a978c", fillcolor=white];
+  edge [color="#17685b"];
+  subgraph cluster_infra {
+    label="Reviewed Terraform infrastructure path";
+    plan [label="Terraform init\nvalidate / plan"];
+    apply [label="Approved apply\nInfra + revisioned monitor config"];
+    monitor [label="Private monitoring EC2 bootstrap"];
+    verify [label="SSM service and config checks"];
+    plan -> apply -> monitor -> verify;
+  }
+  subgraph cluster_app {
+    label="GitHub Actions application path";
+    commit [label="Commit / PR"];
+    test [label="Application, browser, Terraform\nPrometheus rules and config tests"];
+    publish [label="OIDC + SHA-verified S3 release"];
+    roll [label="ASG deployment / ALB health check"];
+    commit -> test -> publish -> roll;
+  }
+}

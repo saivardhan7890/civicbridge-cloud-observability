@@ -1,0 +1,16 @@
+# Copy as terraform.tfvars, then replace the indicated values.
+aws_region       = "us-east-1"
+project_name     = "civicbridge"
+environment      = "dev"
+domain_name      = "civicbridge.example.com" # REPLACE with your subdomain
+hosted_zone_id   = "Z_REPLACE_ME"            # REPLACE: public parent hosted zone ID
+allowed_cidrs    = ["203.0.113.10/32"]       # REPLACE with your public IPv4 /32
+github_oidc_subject = "repo:YOUR_OWNER/YOUR_REPO:ref:refs/heads/main" # REPLACE with diagnostic workflow output
+create_github_oidc_provider = true           # false if already present in IAM
+alert_email       = ""                       # Optional email address
+instance_type     = "t3.small"
+db_instance_class = "db.t4g.micro"
+db_multi_az       = false
+protect_database  = false                   # LAB ONLY: destroying deletes database without snapshot
+max_app_instances = 3
+monitoring_instance_type = "t3.medium"       # Dedicated private Prometheus/Grafana server

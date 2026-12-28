@@ -1,0 +1,32 @@
+[Unit]
+Description=CivicBridge application
+After=network-online.target
+Wants=network-online.target
+
+[Service]
+Type=simple
+User=civicbridge
+Group=civicbridge
+WorkingDirectory=/opt/civicbridge
+EnvironmentFile=/etc/civicbridge.env
+RuntimeDirectory=civicbridge
+RuntimeDirectoryMode=0750
+Environment=PROMETHEUS_MULTIPROC_DIR=/run/civicbridge/metrics
+ExecStartPre=/usr/bin/mkdir -p /run/civicbridge/metrics
+ExecStartPre=/usr/bin/find /run/civicbridge/metrics -type f -name *.db -delete
+ExecStartPre=/opt/civicbridge/.venv/bin/python -m backend.manage init
+ExecStart=/opt/civicbridge/.venv/bin/gunicorn --config /opt/civicbridge/deploy/gunicorn.conf.py --bind 127.0.0.1:8000 --workers 2 --threads 2 --timeout 30 --access-logfile /var/log/civicbridge/access.log --error-logfile /var/log/civicbridge/error.log --capture-output 'backend.app:create_app()'
+Restart=on-failure
+RestartSec=5
+NoNewPrivileges=true
+PrivateTmp=true
+ProtectSystem=strict
+ProtectHome=true
+ReadWritePaths=/var/log/civicbridge
+# Prevent the web process from fetching credentials from instance metadata.
+IPAddressDeny=169.254.169.254
+IPAddressDeny=fd00:ec2::254
+UMask=0027
+
+[Install]
+WantedBy=multi-user.target

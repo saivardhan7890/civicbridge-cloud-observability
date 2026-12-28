@@ -1,0 +1,103 @@
+name: CIVICBRIDGE CI/CD
+on:
+  push:
+    branches: [main]
+  pull_request:
+  workflow_dispatch:
+    inputs:
+      rollback_sha:
+        description: Existing 40-character release SHA for manual rollback (leave blank to deploy HEAD)
+        required: false
+        default: ""
+permissions:
+  contents: read
+jobs:
+  test:
+    runs-on: ubuntu-latest
+    services:
+      postgres:
+        image: postgres:16
+        env:
+          POSTGRES_USER: civicapp
+          POSTGRES_PASSWORD: ci-test-password-only
+          POSTGRES_DB: civicbridge_test
+        ports: ["5432:5432"]
+        options: >-
+          --health-cmd "pg_isready -U civicapp -d civicbridge_test"
+          --health-interval 5s --health-timeout 5s --health-retries 10
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.11"
+      - run: pip install -r backend/requirements.txt pytest==8.4.2
+      - name: Unit and integration tests (SQLite)
+        run: python -m pytest -q
+      - name: Integration tests (PostgreSQL 16)
+        env:
+          CIVICBRIDGE_TEST_POSTGRES: "1"
+          DB_HOST: localhost
+          DB_PORT: "5432"
+          DB_NAME: civicbridge_test
+          DB_USER: civicapp
+          DB_PASSWORD: ci-test-password-only
+          DB_SSLMODE: disable
+        run: python -m pytest -q
+      - name: Chromium browser smoke test
+        run: |
+          pip install playwright==1.51.0
+          python -m playwright install --with-deps chromium
+          python tests/browser_smoke.py
+      - name: JavaScript syntax check
+        run: node --check frontend/app.js
+      - uses: hashicorp/setup-terraform@v3
+        with:
+          terraform_version: "1.11.4"
+      - name: Terraform format and validation
+        run: |
+          terraform -chdir=terraform fmt -check -recursive
+          terraform -chdir=terraform init -backend=false
+          terraform -chdir=terraform validate
+      - name: Bash syntax check
+        run: |
+          for f in scripts/*.sh deploy/*.sh monitoring/*.sh; do bash -n "$f"; done
+          bash -n terraform/user-data.sh.tftpl
+          bash -n terraform/monitoring-user-data.sh.tftpl
+      - name: Monitoring configuration and rule validation
+        run: |
+          sudo bash deploy/install-prometheus-tool.sh prometheus
+          sudo bash deploy/install-prometheus-tool.sh alertmanager
+          sudo bash deploy/install-prometheus-tool.sh blackbox_exporter
+          bash monitoring/validate.sh
+  deploy:
+    needs: test
+    if: github.ref == 'refs/heads/main' && github.event_name != 'pull_request' && vars.AWS_ROLE_ARN != ''
+    runs-on: ubuntu-latest
+    timeout-minutes: 45
+    concurrency:
+      group: civicbridge-aws-deployment
+      cancel-in-progress: false
+    permissions:
+      id-token: write
+      contents: read
+    env:
+      AWS_REGION: ${{ vars.AWS_REGION }}
+      RELEASE_BUCKET: ${{ vars.RELEASE_BUCKET }}
+      ASG_NAME: ${{ vars.ASG_NAME }}
+      TARGET_GROUP_ARN: ${{ vars.TARGET_GROUP_ARN }}
+      ROLLBACK_SHA: ${{ inputs.rollback_sha }}
+    steps:
+      - uses: actions/checkout@v4
+      - uses: aws-actions/configure-aws-credentials@v4
+        with:
+          role-to-assume: ${{ vars.AWS_ROLE_ARN }}
+          aws-region: ${{ vars.AWS_REGION }}
+          role-session-name: civicbridge-deploy
+      - name: Deploy or roll back
+        shell: bash
+        run: |
+          if [[ -n "$ROLLBACK_SHA" ]]; then
+            bash scripts/deploy.sh "$ROLLBACK_SHA" --existing
+          else
+            bash scripts/deploy.sh "$GITHUB_SHA"
+          fi

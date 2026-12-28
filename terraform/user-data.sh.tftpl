@@ -1,0 +1,31 @@
+#!/bin/bash
+set -Eeuo pipefail
+umask 027
+exec > >(tee -a /var/log/civicbridge-bootstrap.log) 2>&1
+export AWS_DEFAULT_REGION='${region}'
+export RELEASE_BUCKET='${bucket}'
+export DB_HOST='${db_host}'
+export MASTER_SECRET='${master_secret}'
+export APP_SECRET='${app_secret}'
+export APP_ORIGIN='${app_origin}'
+export LOG_GROUP='${log_group}'
+export DB_NAME='civicbridge'
+export DB_USER='civicapp'
+echo "Starting CivicBridge bootstrap"
+systemctl enable --now amazon-ssm-agent || true
+dnf install -y python3.11 python3.11-pip nginx amazon-cloudwatch-agent
+install -d -m 0755 /opt/civicbridge
+cd /opt/civicbridge
+for attempt in $(seq 1 30); do
+  if aws s3 cp "s3://$RELEASE_BUCKET/current.txt" /tmp/civicbridge-current.txt --only-show-errors; then break; fi
+  sleep 10
+done
+RELEASE=$(tr -d '\r\n' < /tmp/civicbridge-current.txt)
+[[ "$RELEASE" =~ ^[a-f0-9]{40}$ ]] || { echo "Invalid release reference"; exit 1; }
+aws s3 cp "s3://$RELEASE_BUCKET/releases/$RELEASE.tar.gz" /tmp/civicbridge-release.tar.gz --only-show-errors
+aws s3 cp "s3://$RELEASE_BUCKET/releases/$RELEASE.sha256" /tmp/civicbridge-release.sha256 --only-show-errors
+cd /tmp
+sha256sum --check civicbridge-release.sha256
+cd /opt/civicbridge
+tar -xzf /tmp/civicbridge-release.tar.gz
+bash deploy/bootstrap.sh

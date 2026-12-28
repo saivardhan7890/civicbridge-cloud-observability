@@ -1,0 +1,64 @@
+groups:
+  - name: civicbridge
+    rules:
+      - alert: WebsiteUnreachable
+        expr: (probe_success{job="civicbridge-https"} == 0) or absent(probe_success{job="civicbridge-https"})
+        for: 5m
+        labels: {severity: critical}
+        annotations:
+          summary: "HTTPS health endpoint unavailable (expected before first release)"
+          description: "The probe has failed or disappeared for five minutes. Check ALB, ASG, app health, RDS and DNS."
+      - alert: NoApplicationMetrics
+        expr: (sum(up{job="civicbridge-app"}) == 0) or absent(up{job="civicbridge-app"})
+        for: 10m
+        labels: {severity: critical}
+        annotations:
+          summary: "No healthy application metric targets"
+          description: "Check ASG capacity, EC2 discovery, port 9101 and Nginx configuration."
+      - alert: NodeExporterDown
+        expr: up{job=~"civicbridge-node|monitoring-node"} == 0
+        for: 3m
+        labels: {severity: warning}
+        annotations:
+          summary: "Node Exporter down on {{ $labels.instance }}"
+      - alert: HighNodeCPU
+        expr: 100 * (1 - avg by (instance) (rate(node_cpu_seconds_total{mode="idle",job=~"civicbridge-node|monitoring-node"}[5m]))) > 85
+        for: 5m
+        labels: {severity: warning}
+        annotations:
+          summary: "CPU above 85% for five minutes"
+      - alert: LowNodeMemory
+        expr: 100 * (1 - node_memory_MemAvailable_bytes{job=~"civicbridge-node|monitoring-node"} / node_memory_MemTotal_bytes{job=~"civicbridge-node|monitoring-node"}) > 90
+        for: 5m
+        labels: {severity: warning}
+        annotations:
+          summary: "Memory usage above 90%"
+      - alert: LowRootDisk
+        expr: 100 * node_filesystem_avail_bytes{mountpoint="/",job=~"civicbridge-node|monitoring-node"} / node_filesystem_size_bytes{mountpoint="/",job=~"civicbridge-node|monitoring-node"} < 15
+        for: 5m
+        labels: {severity: warning}
+        annotations:
+          summary: "Root filesystem has less than 15% available"
+      - alert: ElevatedHTTP5xx
+        expr: |
+          sum(rate(civicbridge_http_requests_total{job="civicbridge-app",status=~"5..",route!="/api/health"}[5m]))
+          / clamp_min(sum(rate(civicbridge_http_requests_total{job="civicbridge-app",route!="/api/health"}[5m])), 0.001) > 0.05
+          and sum(rate(civicbridge_http_requests_total{job="civicbridge-app",route!="/api/health"}[5m])) > 0.2
+        for: 5m
+        labels: {severity: critical}
+        annotations:
+          summary: "HTTP 5xx error ratio exceeds 5% with sufficient traffic"
+      - alert: HighApplicationLatency
+        expr: |
+          histogram_quantile(0.95, sum by (le) (rate(civicbridge_http_request_duration_seconds_bucket{job="civicbridge-app",route!="/api/health"}[5m]))) > 1
+          and sum(rate(civicbridge_http_requests_total{job="civicbridge-app",route!="/api/health"}[5m])) > 0.2
+        for: 5m
+        labels: {severity: warning}
+        annotations:
+          summary: "Application p95 request latency above one second"
+      - alert: TLSCertificateExpiring
+        expr: (probe_ssl_earliest_cert_expiry{job="civicbridge-https"} - time()) / 86400 < 14
+        for: 10m
+        labels: {severity: warning}
+        annotations:
+          summary: "HTTPS certificate expires in fewer than 14 days"

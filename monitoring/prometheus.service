@@ -1,0 +1,16 @@
+[Unit]
+Description=CivicBridge Prometheus
+After=network-online.target
+Wants=network-online.target
+[Service]
+User=prometheus
+Group=prometheus
+ExecStart=/usr/local/bin/prometheus --config.file=/etc/civicbridge-monitoring/prometheus.yml --storage.tsdb.path=/var/lib/civicbridge-prometheus --storage.tsdb.retention.time=7d --storage.tsdb.retention.size=5GB --web.listen-address=127.0.0.1:9090
+Restart=on-failure
+RestartSec=5
+NoNewPrivileges=true
+ProtectSystem=strict
+ProtectHome=true
+ReadWritePaths=/var/lib/civicbridge-prometheus
+[Install]
+WantedBy=multi-user.target

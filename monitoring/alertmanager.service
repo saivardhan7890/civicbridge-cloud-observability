@@ -1,0 +1,16 @@
+[Unit]
+Description=CivicBridge Alertmanager
+After=network-online.target
+Wants=network-online.target
+[Service]
+User=alertmanager
+Group=alertmanager
+ExecStart=/usr/local/bin/alertmanager --config.file=/etc/civicbridge-monitoring/alertmanager.yml --storage.path=/var/lib/civicbridge-alertmanager --web.listen-address=127.0.0.1:9093 --cluster.listen-address=
+Restart=on-failure
+RestartSec=5
+NoNewPrivileges=true
+ProtectSystem=strict
+ProtectHome=true
+ReadWritePaths=/var/lib/civicbridge-alertmanager
+[Install]
+WantedBy=multi-user.target

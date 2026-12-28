@@ -1,0 +1,13 @@
+route:
+  receiver: aws-sns
+  group_by: [alertname, instance]
+  group_wait: 30s
+  group_interval: 5m
+  repeat_interval: 4h
+receivers:
+  - name: aws-sns
+    sns_configs:
+      - topic_arn: "__TOPIC__"
+        sigv4:
+          region: "__REGION__"
+        send_resolved: true

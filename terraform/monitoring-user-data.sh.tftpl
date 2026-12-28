@@ -1,0 +1,23 @@
+#!/bin/bash
+set -Eeuo pipefail
+umask 027
+exec > >(tee -a /var/log/civicbridge-monitoring-bootstrap.log) 2>&1
+export AWS_DEFAULT_REGION='${region}'
+export PROJECT_ID='${project}'
+export VPC_ID='${vpc_id}'
+export ASG_NAME='${asg_name}'
+export WEBSITE_URL='${website}'
+export SNS_TOPIC='${sns_topic}'
+systemctl enable --now amazon-ssm-agent || true
+install -d -m 0755 /opt/civicbridge-monitoring
+cd /opt/civicbridge-monitoring
+downloaded=false
+for attempt in $(seq 1 30); do
+  if aws s3 cp 's3://${bucket}/${prefix}/' . --recursive --only-show-errors && test -s bootstrap.sh; then
+    downloaded=true
+    break
+  fi
+  sleep 10
+done
+test "$downloaded" == true
+bash bootstrap.sh

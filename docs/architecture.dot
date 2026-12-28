@@ -1,0 +1,41 @@
+digraph CIVICBRIDGE {
+  graph [rankdir=TB, fontname="Helvetica", label="CIVICBRIDGE 2.0 | AWS architecture", labelloc=t, bgcolor="#f4f7f4", pad=0.3];
+  node [shape=box, style="rounded,filled", fontname="Helvetica", fillcolor=white, color="#6a978c"];
+  edge [fontname="Helvetica", color="#17685b"];
+  user [label="Approved browser clients"];
+  dns [label="Route 53 + ACM TLS"];
+  github [label="GitHub Actions\nOIDC deployment role"];
+  subgraph cluster_vpc {
+    label="VPC 10.42.0.0/16 | 2 Availability Zones"; color="#17685b";
+    subgraph cluster_public {label="Public subnets (2)"; color="#caa467";
+      alb [label="Public ALB\n443 TLS / 80 redirect"];
+      nat [label="NAT gateway + EIP\nAZ A"]; {rank=same;alb;nat}
+    }
+    subgraph cluster_app {label="Private application subnets (2)"; color="#529a80";
+      app [label="App ASG: 1–3 private EC2\nNginx :80 / Gunicorn :8000\nNode Exporter :9100\nApp metrics :9101"];
+      mon [label="Private monitoring EC2\nPrometheus / Grafana / Alertmanager\nNode Exporter / Blackbox\nSSM tunnel only"]; {rank=same;app;mon}
+    }
+    subgraph cluster_db {label="Isolated DB subnets (2)"; color="#6885b0"; db [label="RDS PostgreSQL 16\nEncrypted; TLS :5432"];}
+    alb -> app [label="HTTP :80"];
+    app -> db [label="TLS :5432"];
+    mon -> app [label="Scrape :9100 / :9101"];
+    app -> nat [style=dashed, label="Outbound"];
+    mon -> nat [style=dashed, label="HTTPS probe"];
+    nat -> alb [style=dashed, label="Public probe, EIP allowlist"];
+  }
+  s3 [label="Private S3\nApp releases + monitor config\nGateway endpoint"];
+  secrets [label="Secrets Manager\nDB credentials + application secret"];
+  cw [label="CloudWatch\nLogs and AWS-managed metrics"];
+  sns [label="SNS email (optional)"];
+  ssm [label="AWS Systems Manager\nNo inbound SSH"];
+  user -> dns -> alb;
+  github -> s3;
+  s3 -> app [label="Versioned release"];
+  s3 -> mon [label="Revisioned configuration"];
+  secrets -> app;
+  app -> cw;
+  cw -> sns;
+  mon -> sns;
+  ssm -> mon [label="Port forwarding"];
+  ssm -> app;
+}

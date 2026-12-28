@@ -1,0 +1,39 @@
+rule_files:
+  - alerts.yml
+evaluation_interval: 15s
+tests:
+  - interval: 15s
+    input_series:
+      - series: 'probe_success{job="civicbridge-https",instance="https://example.test/api/health"}'
+        values: '0+0x30'
+    alert_rule_test:
+      - eval_time: 4m
+        alertname: WebsiteUnreachable
+        exp_alerts: []
+      - eval_time: 5m15s
+        alertname: WebsiteUnreachable
+        exp_alerts:
+          - exp_labels:
+              instance: https://example.test/api/health
+              job: civicbridge-https
+              severity: critical
+            exp_annotations:
+              summary: "HTTPS health endpoint unavailable (expected before first release)"
+              description: "The probe has failed or disappeared for five minutes. Check ALB, ASG, app health, RDS and DNS."
+  - interval: 15s
+    input_series:
+      - series: 'up{job="civicbridge-node",instance="i-test"}'
+        values: '0+0x20'
+    alert_rule_test:
+      - eval_time: 2m
+        alertname: NodeExporterDown
+        exp_alerts: []
+      - eval_time: 3m15s
+        alertname: NodeExporterDown
+        exp_alerts:
+          - exp_labels:
+              instance: i-test
+              job: civicbridge-node
+              severity: warning
+            exp_annotations:
+              summary: "Node Exporter down on i-test"

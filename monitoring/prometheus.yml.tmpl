@@ -1,0 +1,71 @@
+global:
+  scrape_interval: 15s
+  evaluation_interval: 15s
+  scrape_timeout: 10s
+  external_labels:
+    project: "__PROJECT__"
+rule_files:
+  - alerts.yml
+alerting:
+  alertmanagers:
+    - static_configs:
+        - targets: ["127.0.0.1:9093"]
+scrape_configs:
+  - job_name: prometheus
+    static_configs:
+      - targets: ["127.0.0.1:9090"]
+  - job_name: alertmanager
+    static_configs:
+      - targets: ["127.0.0.1:9093"]
+  - job_name: monitoring-node
+    static_configs:
+      - targets: ["127.0.0.1:9100"]
+        labels:
+          instance: observability-server
+  - job_name: civicbridge-app
+    ec2_sd_configs:
+      - region: "__REGION__"
+        port: 9101
+        refresh_interval: 30s
+        filters:
+          - name: vpc-id
+            values: ["__VPC__"]
+          - name: instance-state-name
+            values: ["running"]
+          - name: tag:aws:autoscaling:groupName
+            values: ["__ASG__"]
+    relabel_configs:
+      - source_labels: [__meta_ec2_instance_id]
+        target_label: instance
+      - source_labels: [__meta_ec2_availability_zone]
+        target_label: az
+  - job_name: civicbridge-node
+    ec2_sd_configs:
+      - region: "__REGION__"
+        port: 9100
+        refresh_interval: 30s
+        filters:
+          - name: vpc-id
+            values: ["__VPC__"]
+          - name: instance-state-name
+            values: ["running"]
+          - name: tag:aws:autoscaling:groupName
+            values: ["__ASG__"]
+    relabel_configs:
+      - source_labels: [__meta_ec2_instance_id]
+        target_label: instance
+      - source_labels: [__meta_ec2_availability_zone]
+        target_label: az
+  - job_name: civicbridge-https
+    metrics_path: /probe
+    params:
+      module: [https_health]
+    static_configs:
+      - targets: ["__WEBSITE__/api/health"]
+    relabel_configs:
+      - source_labels: [__address__]
+        target_label: __param_target
+      - source_labels: [__param_target]
+        target_label: instance
+      - target_label: __address__
+        replacement: 127.0.0.1:9115

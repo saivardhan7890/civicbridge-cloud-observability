@@ -1,0 +1,27 @@
+digraph OBSERVABILITY {
+  graph [rankdir=LR, fontname="Helvetica", bgcolor="#f4f7f4", label="CIVICBRIDGE 2.0 | Observability", labelloc=t];
+  node [shape=box, style="rounded,filled", fontname="Helvetica", color="#6a978c", fillcolor=white];
+  edge [fontname="Helvetica", color="#17685b"];
+  app [label="Private Flask metrics :9101"];
+  nodeexp [label="App Node Exporters :9100"];
+  subgraph cluster_monitor {
+    label="Private monitoring EC2 | no public ports"; color="#17685b";
+    local [label="Local Node Exporter"];
+    blackbox [label="Blackbox Exporter :9115"];
+    prom [label="Prometheus :9090\n15s scrape / rules\n30s discovery\n7d / 5GB retention"];
+    grafana [label="Grafana :3000\n12 panels / 30s refresh"];
+    am [label="Alertmanager :9093\nGroup firing and resolved alerts"];
+    local -> prom;
+    blackbox -> prom;
+    prom -> grafana [label="PromQL"];
+    prom -> am [label="Alerts"];
+  }
+  alb [label="Public ALB HTTPS /api/health"];
+  sns [label="SNS → confirmed email"];
+  operator [label="Operator\nSSM port forwarding"];
+  app -> prom [label="Scrape"];
+  nodeexp -> prom [label="Scrape"];
+  blackbox -> alb [label="HTTPS via NAT EIP"];
+  am -> sns [label="SigV4"];
+  operator -> grafana [style=dashed];
+}
