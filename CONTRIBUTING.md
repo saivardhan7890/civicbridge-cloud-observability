@@ -24,4 +24,4 @@ Open a pull request describing the problem, solution, tests, and risks. Maintain
 
 For suspected security vulnerabilities, contact the maintainer privately rather than publishing exploitable details or credentials in an issue. Do not test against the running pilot without permission.
 
-See [OPERATIONS.md](docs/OPERATIONS.md) for security and production limitations. Public repository visibility alone is not a software license: verify the license before redistributing or incorporating the code into other projects.
+See [OPERATIONS.md](docs/OPERATIONS.md) for security and production limitations. CivicBridge's original project code and documentation are available under the [MIT License](LICENSE). Retain the copyright and license notices on redistribution; third-party components remain subject to their own licenses.
