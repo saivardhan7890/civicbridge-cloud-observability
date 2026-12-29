@@ -2,11 +2,13 @@
 ## Cloud-Native Community Assistance and Observability Platform
 **Flagship cloud engineering portfolio project | AWS + Terraform + GitHub Actions + Prometheus + Grafana**
 
+[![License: MIT](https://img.shields.io/badge/License-MIT-green.svg)](LICENSE)
+
 CivicBridge is a practical, non-emergency community help exchange. A requester submits a need; an administrator reviews it; a volunteer claims an approved request; the two coordinate privately; the requester confirms completion. The system stores an audit timeline and provides aggregate impact metrics. All example users and records are fictional.
 
 ![AWS architecture](docs/architecture.png)
 
-**Deployment record:** The 29 December 2026 AWS pilot delivered successfully through [GitHub Actions](https://github.com/saivardhan7890/civicbridge-cloud-observability/actions/runs/52483981220). See [verified milestones and remaining acceptance checks](docs/DEPLOYMENT-VERIFICATION.md) and [contribution guidelines](CONTRIBUTING.md).
+**Deployment record:** The 29 December 2026 AWS pilot delivered successfully through [GitHub Actions](https://github.com/saivardhan7890/civicbridge-cloud-observability/actions/runs/52483981220). See [verified milestones and remaining hardening items](docs/DEPLOYMENT-VERIFICATION.md) and [contribution guidelines](CONTRIBUTING.md).
 
 ## 1. What you will receive
 
@@ -293,3 +295,7 @@ See [Operations runbook](docs/OPERATIONS.md) for rollback, troubleshooting and c
 ## 14. Verification status
 
 See [TEST-REPORT.md](docs/TEST-REPORT.md). Thirteen SQLite/multiprocess tests, monitoring configuration and synthetic alert tests passed locally. The Terraform provider handshake failed in the execution workspace; complete Terraform validate on your local machine or GitHub CI before applying. CI runs PostgreSQL 16 and Chromium smoke tests; live EC2/Grafana bootstrap and AWS deployment are not verified. No AWS infrastructure was provisioned or GitHub repo created. No claim of zero deployment errors is made.
+
+## 15. License
+
+CivicBridge's original project code and documentation are licensed under the [MIT License](LICENSE), copyright 2026 Sai Vardhan. Third-party software and dependencies remain subject to their respective licenses. The license does not grant permission to access or test the deployed AWS pilot or its data.
