@@ -8,7 +8,7 @@
 
 | Check | Result / evidence |
 |---|---|
-| Source repository | Public, default branch main |
+| Source repository | Public, default branch main; [MIT license](../LICENSE) |
 | Automated application tests | 13 SQLite and 13 PostgreSQL 16 tests passed |
 | Chromium smoke test, JavaScript, Bash, Terraform validation | CI passed |
 | Prometheus rules, Alertmanager and Blackbox configuration | CI passed |
@@ -32,7 +32,7 @@
 
 - Capture sanitized screenshots of the Grafana panels, Prometheus targets, and successful deployment for the portfolio. Never publish credentials, tokens, private user data, or Terraform state.
 - Verify that any exposed AWS access keys have been revoked; use an authorized non-root identity and temporary credentials for ongoing operation.
-- Confirm the repository license before encouraging redistribution.
+- The maintainer approved the MIT license for the original project code and documentation on 29 December 2026; see [LICENSE](../LICENSE). Third-party components retain their own license terms.
 
 ## Architectural boundary
 
