@@ -6,6 +6,8 @@ CivicBridge is a practical, non-emergency community help exchange. A requester s
 
 ![AWS architecture](docs/architecture.png)
 
+**Deployment record:** The 29 December 2026 AWS pilot delivered successfully through [GitHub Actions](https://github.com/saivardhan7890/civicbridge-cloud-observability/actions/runs/52483981220). See [verified milestones and remaining acceptance checks](docs/DEPLOYMENT-VERIFICATION.md) and [contribution guidelines](CONTRIBUTING.md).
+
 ## 1. What you will receive
 
 - Responsive HTML, CSS, and JavaScript frontend (no Node build step).
