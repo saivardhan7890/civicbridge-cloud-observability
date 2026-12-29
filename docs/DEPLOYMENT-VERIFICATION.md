@@ -21,11 +21,15 @@
 | Scrape targets | Operator reported all Prometheus targets UP |
 | Alertmanager | Synthetic CivicBridgeNotificationTest was visible and routed to aws-sns |
 | Production administrator | Operator confirmed successful account promotion on application EC2 |
+| Live application acceptance | Operator confirmed requester, administrator and volunteer workflow successful on AWS |
+| SNS email delivery | Operator confirmed receipt of the synthetic Alertmanager notification |
 
-## Final acceptance items
+## Acceptance outcome
 
-- Confirm the requester → moderation → volunteer → private message → completion workflow on the deployed site.
-- Confirm receipt of the synthetic SNS email (routing was observed; delivery is not independently verified).
+**Controlled pilot functional acceptance: passed on 29 December 2026**, including operator-confirmed live application workflow and SNS notification delivery. These operator confirmations supplement the CI logs and health evidence; they are not independent external production audits.
+
+## Handover and hardening items
+
 - Capture sanitized screenshots of the Grafana panels, Prometheus targets, and successful deployment for the portfolio. Never publish credentials, tokens, private user data, or Terraform state.
 - Verify that any exposed AWS access keys have been revoked; use an authorized non-root identity and temporary credentials for ongoing operation.
 - Confirm the repository license before encouraging redistribution.
